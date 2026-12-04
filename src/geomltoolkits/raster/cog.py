@@ -150,8 +150,9 @@ def cog_to_tiles(
     resampling: str = "bilinear",
     tile_scheme: str = "xyz",
     threads: int = 8,
+    tile_size: int = 256,
 ) -> Path:
-    """Render a COG into 256x256 WebMercator chips at a given zoom level.
+    """Render a COG into `tile_size` x `tile_size` WebMercator chips at a given zoom level.
 
     Output layout `{out_dir}/{z}/{x}/{y}.tif` (xyz; tms also supported).
     Mirrors what a TiTiler /cog/tiles/{z}/{x}/{y} endpoint returns.
@@ -178,8 +179,8 @@ def cog_to_tiles(
         y = t.y if tile_scheme == "xyz" else (2**zoom - 1 - t.y)
         tile_path = out_dir / str(zoom) / str(t.x) / f"{y}.tif"
         tile_path.parent.mkdir(parents=True, exist_ok=True)
-        dst_tf = from_origin(b.left, b.top, (b.right - b.left) / 256, (b.top - b.bottom) / 256)
-        dst_arr = np.zeros((src_count, 256, 256), dtype=src_dtype)
+        dst_tf = from_origin(b.left, b.top, (b.right - b.left) / tile_size, (b.top - b.bottom) / tile_size)
+        dst_arr = np.zeros((src_count, tile_size, tile_size), dtype=src_dtype)
         with rasterio.open(cog) as src:
             for i in range(src_count):
                 reproject(
@@ -195,15 +196,15 @@ def cog_to_tiles(
             tile_path,
             "w",
             driver="GTiff",
-            width=256,
-            height=256,
+            width=tile_size,
+            height=tile_size,
             count=src_count,
             dtype=src_dtype,
             crs="EPSG:3857",
             transform=dst_tf,
             tiled=True,
-            blockxsize=256,
-            blockysize=256,
+            blockxsize=tile_size,
+            blockysize=tile_size,
             compress="deflate",
         ) as dst:
             dst.write(dst_arr)

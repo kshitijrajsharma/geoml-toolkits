@@ -100,6 +100,24 @@ class TestTileDownloadReliability(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(len(self._saved_tiles()), 6)
 
+    async def test_wms_requests_the_configured_tile_size(self):
+        sizes = []
+
+        async def handler(request):
+            sizes.append((request.query["width"], request.query["height"]))
+            return web.Response(body=TILE_BYTES)
+
+        app = web.Application()
+        app.router.add_get("/wms", handler)
+        server = TestServer(app)
+        await server.start_server()
+        self.addAsyncCleanup(server.close)
+        wms = f"http://{server.host}:{server.port}/wms?bbox={{bbox}}&width={{width}}&height={{height}}&srs={{proj}}"
+
+        await self._download(wms, tile_scheme="wms", tile_size=1024)
+
+        self.assertEqual(sizes, [("1024", "1024")])
+
 
 if __name__ == "__main__":
     unittest.main()

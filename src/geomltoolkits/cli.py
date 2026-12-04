@@ -44,6 +44,7 @@ def download_tiles(
     scheme: Annotated[str | None, typer.Option(help="Tile URL scheme")] = None,
     tilejson: Annotated[bool, typer.Option(help="Treat TMS URL as TileJSON")] = False,
     dump_geometries: Annotated[bool, typer.Option(help="Dump tile geometries as GeoJSON")] = False,
+    tile_size: Annotated[int, typer.Option(help="Tile width and height in pixels requested from WMS sources")] = 256,
 ) -> None:
     """Download tiles from a TMS source for a given area."""
     from .downloader.tms import download_tiles as _download
@@ -63,6 +64,7 @@ def download_tiles(
             crs=crs,
             tile_scheme=scheme,
             is_tilejson=tilejson,
+            tile_size=tile_size,
         )
     )
 

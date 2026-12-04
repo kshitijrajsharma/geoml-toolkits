@@ -33,19 +33,21 @@ class TileSource:
         fformat: str | None = "tif",
         min_zoom: int = 2,
         max_zoom: int = 18,
+        tile_size: int = 256,
     ):
         self.url = url
         self.scheme = scheme.lower()
         self.fformat = fformat
         self.min_zoom = min_zoom
         self.max_zoom = max_zoom
+        self.tile_size = tile_size
         self.tilejson = None
 
     @classmethod
-    async def from_tilejson(cls, session: aiohttp.ClientSession, tilejson_url: str):
+    async def from_tilejson(cls, session: aiohttp.ClientSession, tilejson_url: str, tile_size: int = 256):
         tilejson = await fetch_tilejson(session, tilejson_url)
 
-        source = cls(url="")
+        source = cls(url="", tile_size=tile_size)
         source.tilejson = tilejson
         source.min_zoom = tilejson.get("minzoom", 2)
         source.max_zoom = tilejson.get("maxzoom", 18)
@@ -93,8 +95,8 @@ class TileSource:
             bounds = mercantile.bounds(tile)
             return self.url.format(
                 bbox=f"{bounds.south},{bounds.west},{bounds.north},{bounds.east}",
-                width=256,
-                height=256,
+                width=self.tile_size,
+                height=self.tile_size,
                 proj="EPSG:4326",
             )
         elif self.scheme == "wmts":
@@ -197,10 +199,13 @@ async def download_tiles(
     max_concurrency: int = 100,
     request_timeout: float = 60,
     max_attempts: int = 4,
+    tile_size: int = 256,
 ) -> str:
     """Download tiles from a GeoJSON or bounding box asynchronously.
 
     Tiles the source does not have (HTTP 404) are skipped; any other error after retries counts as a failure.
+    `tile_size` is the pixel width and height requested from WMS URLs; a `TileSource` uses its own `tile_size`,
+    and other schemes serve their own size.
     """
     if max_concurrency < 1 or max_attempts < 1:
         raise ValueError("max_concurrency and max_attempts must be at least 1")
@@ -217,7 +222,7 @@ async def download_tiles(
         log.info(f"Detected tile scheme: {tile_scheme}")
 
     async with aiohttp.ClientSession(connector=aiohttp.TCPConnector(limit=max_concurrency)) as session:
-        tile_source = await _resolve_tile_source(session, tms, tile_scheme, is_tilejson)
+        tile_source = await _resolve_tile_source(session, tms, tile_scheme, is_tilejson, tile_size)
 
         if not tile_source.is_valid_zoom(zoom):
             log.warning(f"Zoom level {zoom} is outside supported range ({tile_source.min_zoom}-{tile_source.max_zoom})")
@@ -272,12 +277,13 @@ async def _resolve_tile_source(
     tms: str | TileSource,
     tile_scheme: str,
     is_tilejson: bool,
+    tile_size: int,
 ) -> TileSource:
     if isinstance(tms, TileSource):
         return tms
     if is_tilejson:
-        return await TileSource.from_tilejson(session, tms)
-    return TileSource(tms, scheme=tile_scheme)
+        return await TileSource.from_tilejson(session, tms, tile_size)
+    return TileSource(tms, scheme=tile_scheme, tile_size=tile_size)
 
 
 def _dump_tile_geometries(tiles: list, out: str, crs: str) -> None:
