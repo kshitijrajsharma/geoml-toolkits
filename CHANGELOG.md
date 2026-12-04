@@ -1,3 +1,9 @@
+## 2.1.3 (2026-12-04)
+
+### Fix
+
+- **tilesize**: fix tilesize to dynamic
+
 ## 2.1.2 (2026-10-15)
 
 ### Fix
