@@ -74,11 +74,23 @@ def download_osm(
     aoi: Annotated[str | None, typer.Option(help="GeoJSON file path or string")] = None,
     bbox: Annotated[str | None, typer.Option(help="Bounding box: xmin,ymin,xmax,ymax")] = None,
     feature_type: Annotated[str, typer.Option(help="OSM feature type")] = "building",
+    tags: Annotated[
+        str | None,
+        typer.Option(
+            help='Tag rules as JSON, e.g. \'[{"highway": true, "surface": "paved"}]\'; overrides feature-type'
+        ),
+    ] = None,
+    geometry_type: Annotated[
+        list[str] | None, typer.Option(help="point, line or polygon; repeatable; default polygon")
+    ] = None,
+    source: Annotated[str, typer.Option(help="rawdata (HOT Raw Data API) or postpass")] = ("rawdata"),
     out: Annotated[str, typer.Option(help="Output directory")] = ".",
     crs: Annotated[str, typer.Option(help="Output CRS")] = "4326",
     dump: Annotated[bool, typer.Option(help="Save results to file")] = True,
 ) -> None:
-    """Download OSM data via the HOT Raw Data API."""
+    """Download OSM data from the HOT Raw Data API or Postpass."""
+    import json
+
     from .downloader.osm import download_osm_data
 
     bbox_list = [float(x) for x in bbox.split(",")] if bbox else None
@@ -88,6 +100,9 @@ def download_osm(
             geojson=aoi,
             bbox=bbox_list,
             feature_type=feature_type,
+            tags=json.loads(tags) if tags else None,
+            geometry_types=geometry_type,
+            source=source,
             dump_results=dump,
             out=out,
             crs=crs,

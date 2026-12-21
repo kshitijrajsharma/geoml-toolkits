@@ -128,8 +128,8 @@ def _patched_session(captured: dict) -> MagicMock:
     class _RespCM:
         async def __aenter__(self_inner):
             resp = MagicMock()
-            resp.json = AsyncMock(return_value={"track_link": "/tasks/abc"})
-            resp.raise_for_status = MagicMock(return_value=None)
+            resp.status = 200
+            resp.read = AsyncMock(return_value=json.dumps({"track_link": "/tasks/abc"}).encode())
             return resp
 
         async def __aexit__(self_inner, *exc):
@@ -139,13 +139,13 @@ def _patched_session(captured: dict) -> MagicMock:
         async def __aenter__(self_inner):
             session = MagicMock()
 
-            def _post(url, data, headers):
+            def _request(method, url, data, headers):
                 captured["url"] = url
                 captured["data"] = data
                 captured["headers"] = headers
                 return _RespCM()
 
-            session.post = MagicMock(side_effect=_post)
+            session.request = MagicMock(side_effect=_request)
             return session
 
         async def __aexit__(self_inner, *exc):

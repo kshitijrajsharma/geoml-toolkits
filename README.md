@@ -120,6 +120,29 @@ geoml burn banepa/labels/osm-result.geojson banepa/chips banepa/masks
 geoml prepare banepa/chips banepa/masks banepa/dataset --dataset-format yolo
 ```
 
+### OSM sources and tag rules
+
+`download-osm` reads OSM from the [HOT Raw Data API](https://github.com/hotosm/raw-data-api) (`--source rawdata`, the default) or [Postpass](https://github.com/woodpeck/postpass) (`--source postpass`). Both return the matching features that intersect the area, whole.
+
+`--tags` takes a JSON list of rules. A feature is kept when it matches any rule, and matches a rule when every key in it holds:
+
+| Value | Holds when the key |
+| --- | --- |
+| `true` | has any value |
+| `"paved"` | has that value |
+| `["paved", "asphalt"]` | has one of the values |
+| `false` | is absent |
+
+Each rule needs at least one key that is not `false`. With `rawdata`, the API returns the features that have any of the keys with a listed value (any value for `true`), and the rules are applied after download.
+
+```bash
+geoml download-osm \
+  --bbox "85.5135,27.6312,85.5244,27.6409" \
+  --source postpass \
+  --geometry-type line --geometry-type polygon \
+  --tags '[{"highway": true, "surface": ["paved", "asphalt"]}, {"building": "school", "disused:amenity": false}]'
+```
+
 ## Project Tasks
 
 Use Just for local checks and development:
