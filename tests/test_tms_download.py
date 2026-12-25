@@ -67,14 +67,18 @@ class TestTileDownloadReliability(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(list(self.requests.values()), [2])
 
     async def test_tile_outside_the_imagery_is_skipped_without_counting_as_a_failure(self):
-        async def handler(request):
-            self.requests[request.path] += 1
-            return web.Response(status=404)
+        for status in (204, 404):
+            with self.subTest(status=status):
+                self.requests.clear()
 
-        await self._download(await self._serve(handler), max_attempts=3)
+                async def handler(request, status=status):
+                    self.requests[request.path] += 1
+                    return web.Response(status=status)
 
-        self.assertEqual(self._saved_tiles(), [])
-        self.assertEqual(list(self.requests.values()), [1])
+                await self._download(await self._serve(handler), max_attempts=3)
+
+                self.assertEqual(self._saved_tiles(), [])
+                self.assertEqual(list(self.requests.values()), [1])
 
     async def test_client_error_is_not_retried_and_counts_as_a_failure(self):
         async def handler(request):

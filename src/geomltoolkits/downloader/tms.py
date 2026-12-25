@@ -117,7 +117,7 @@ async def _fetch_tile_bytes(
     session: aiohttp.ClientSession, tile_url: str, timeout: aiohttp.ClientTimeout
 ) -> bytes | None:
     async with session.get(tile_url, timeout=timeout) as response:
-        if response.status == 404:
+        if response.status in (204, 404):
             return None
         response.raise_for_status()
         return await response.read()
@@ -135,7 +135,7 @@ async def download_tile(
     request_timeout: float = 60,
     max_attempts: int = 4,
 ) -> str | None:
-    """Download one tile, retrying transient errors. Returns None when the source has no tile (HTTP 404)."""
+    """Download one tile, retrying transient errors. Returns None when the source has no tile (HTTP 204 or 404)."""
     timeout = aiohttp.ClientTimeout(total=request_timeout)
     retrying = AsyncRetrying(
         stop=stop_after_attempt(max_attempts),
@@ -203,7 +203,7 @@ async def download_tiles(
 ) -> str:
     """Download tiles from a GeoJSON or bounding box asynchronously.
 
-    Tiles the source does not have (HTTP 404) are skipped; any other error after retries counts as a failure.
+    Tiles the source does not have (HTTP 204 or 404) are skipped; any other error after retries counts as a failure.
     `tile_size` is the pixel width and height requested from WMS URLs; a `TileSource` uses its own `tile_size`,
     and other schemes serve their own size.
     """
@@ -261,9 +261,9 @@ async def download_tiles(
 
     missing, failures = outcomes["missing"], outcomes["failed"]
     if missing:
-        log.info(f"{missing}/{len(tiles)} tiles returned HTTP 404 and were skipped")
+        log.info(f"{missing}/{len(tiles)} tiles returned HTTP 204 or 404 and were skipped")
     if tiles and missing == len(tiles):
-        log.warning("Every tile returned HTTP 404; check the TMS URL")
+        log.warning("Every tile returned HTTP 204 or 404; check the TMS URL")
     if failures:
         log.warning(f"{failures}/{len(tiles)} tiles failed to download")
     if max_failures is not None and failures > max_failures:
