@@ -1,3 +1,9 @@
+## 2.1.5 (2026-12-25)
+
+### Fix
+
+- **tms**: skip tiles answered with HTTP 204
+
 ## 2.1.4 (2026-12-21)
 
 ### Fix
